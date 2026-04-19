@@ -1045,16 +1045,18 @@ uint8_t WiFiManager::connectWifi(String ssid, String pass, bool connect) {
   // NOTE: this also catches preload() _defaultssid @todo rework
   if (ssid != "") {
     wifiConnectNew(ssid,pass,connect);
-    // @todo connect=false seems to disconnect sta in begin() so not sure if _connectonsave is useful at all
-    // skip wait if not connecting
-    // if(connect){
+    // Honor save-only mode on ESP32. The upstream code still waits for a
+    // connection result even when connect=false, which can block long enough
+    // to trip the task watchdog during captive-portal submit.
+    if(!connect){
+      return WL_IDLE_STATUS;
+    }
       if(_saveTimeout > 0){
         connRes = waitForConnectResult(_saveTimeout); // use default save timeout for saves to prevent bugs in esp->waitforconnectresult loop
       }
       else {
          connRes = waitForConnectResult();
       }
-    // }
   }
   else {
     // connect using saved ssid if there is one
